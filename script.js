@@ -1,745 +1,549 @@
 
-/* =========================================
-   PRIYANKA NANDI - BIRTHDAY INVITATION
-========================================= */
+/* =====================================
+   BIRTHDAY INVITATION
+   FRESH JAVASCRIPT
+===================================== */
+
+"use strict";
+
+
+/* =====================================
+   CONFIGURATION
+===================================== */
 
 const CONFIG = {
-
   name: "Priyanka Nandi",
 
-  // Birthday message
+  birthday: {
+    year: 2026,
+    month: 12,
+    day: 21
+  },
+
   message: [
-    "Dear Priyanka,",
+    "My dearest Priyanka,",
 
-    "Today is all about you. May your life always be filled with happiness, beautiful memories and countless reasons to smile.",
+    "Today is a special day because the world was given someone as wonderful as you. Your smile brings happiness, and your presence makes ordinary moments special.",
 
-    "May this new chapter bring you wonderful adventures, success and everything your heart wishes for.",
+    "May this new year of your life bring you beautiful memories, endless happiness, success, and everything your heart wishes for.",
 
-    "Never stop being the wonderful person you are.",
+    "Never stop being the beautiful soul that you are.",
 
-    "Wishing you the happiest birthday!"
+    "Wishing you a very Happy Birthday!"
   ]
-
 };
 
 
-/* =========================================
-   SETTINGS
-========================================= */
+/* =====================================
+   ELEMENTS AND VARIABLES
+===================================== */
 
-// Birthday begins at midnight IST.
-// 21 December 2026, 00:00 IST
-// Equivalent UTC: 20 December 2026, 18:30 UTC.
-
-const BIRTHDAY_START = Date.UTC(
-  2026, 11, 20, 18, 30, 0
+const panels = Array.from(
+  document.querySelectorAll(".panel")
 );
 
-const BIRTHDAY_END = BIRTHDAY_START + 86400000;
+const PULL_DISTANCE = 120;
+const OPEN_DURATION = 1350;
 
-const THRESH = 150;
+let currentStage = 0;
+let isOpening = false;
+let drag = null;
+let countdownInterval = null;
 
-const KEY_STAGE = "bday-stage";
-
-const $ = (selector, element = document) =>
-  element.querySelector(selector);
-
-const panels = [
-  ...document.querySelectorAll(".panel")
-].sort(
-  (a, b) =>
-    Number(a.dataset.i) - Number(b.dataset.i)
-);
-
-const reduce = window.matchMedia(
+const reducedMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)"
 ).matches;
 
-let stage = 0;
 
-let busy = false;
+/* =====================================
+   CHECK THE HTML STRUCTURE
+===================================== */
 
-let timerId = null;
-
-
-/* =========================================
-   LOCAL STORAGE
-========================================= */
-
-const store = {
-
-  get(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-
-  set(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {}
-  },
-
-  clear() {
-    try {
-      localStorage.removeItem(KEY_STAGE);
-    } catch {}
-  }
-
-};
-
-
-// Reset invitation using ?reset
-if (new URLSearchParams(location.search).has("reset")) {
-
-  store.clear();
-
+if (panels.length !== 4) {
+  console.error(
+    "Birthday invitation error: Expected exactly 4 panels."
+  );
 }
 
-
-
-/* =========================================
-   FIXED RIBBON DRAGGING SYSTEM
-========================================= */
-
 panels.forEach((panel, index) => {
-
-  const ribbon = $(".ribbon", panel);
-  const tab = $(".tab", panel);
-
-  if (!ribbon || !tab) return;
-
-  let dragging = false;
-  let startY = 0;
-  let startX = 0;
-  let currentPull = 0;
-  let pointerId = null;
-
-  function resetRibbon() {
-
-    dragging = false;
-    currentPull = 0;
-    pointerId = null;
-
-    ribbon.classList.remove("drag");
-
-    ribbon.style.setProperty("--pull", "0px");
-
-    panel.style.transition = "";
-    panel.style.transform = "";
-
-    tab.style.rotate = "";
-
+  if (Number(panel.dataset.stage) !== index) {
+    console.error(
+      `Panel order error: expected stage ${index}.`
+    );
   }
-
-  // START DRAGGING
-  tab.addEventListener("pointerdown", e => {
-
-    if (busy || index !== stage) return;
-
-    e.preventDefault();
-
-    dragging = true;
-
-    pointerId = e.pointerId;
-
-    startY = e.clientY;
-    startX = e.clientX;
-
-    currentPull = 0;
-
-    ribbon.classList.add("drag");
-
-    tab.setPointerCapture(e.pointerId);
-
-  });
-
-  // FOLLOW MOUSE MOVEMENT
-  tab.addEventListener("pointermove", e => {
-
-    if (!dragging || e.pointerId !== pointerId) return;
-
-    e.preventDefault();
-
-    currentPull = Math.max(
-      0,
-      Math.min(e.clientY - startY, 300)
-    );
-
-    ribbon.style.setProperty(
-      "--pull",
-      currentPull + "px"
-    );
-
-    // Slight card movement while pulling
-    const progress = Math.min(
-      currentPull / THRESH,
-      1
-    );
-
-    panel.style.transition = "none";
-
-    panel.style.transform = `
-      perspective(1200px)
-      rotateX(${-progress * 7}deg)
-      translateY(${progress * 5}px)
-    `;
-
-    // Ribbon side-to-side movement
-    const sway = Math.max(
-      -10,
-      Math.min(
-        10,
-        (e.clientX - startX) / 8
-      )
-    );
-
-    tab.style.rotate = sway + "deg";
-
-  });
-
-  // RELEASE RIBBON
-  function finishDrag(e) {
-
-    if (!dragging) return;
-
-    if (e.pointerId !== pointerId) return;
-
-    const shouldOpen = currentPull >= THRESH;
-
-    dragging = false;
-
-    ribbon.classList.remove("drag");
-
-    tab.style.rotate = "";
-
-    if (shouldOpen) {
-
-      openPanel(index);
-
-    } else {
-
-      // Smooth return to original position
-      ribbon.style.setProperty("--pull", "0px");
-
-      panel.style.transition =
-        "transform .65s cubic-bezier(.2,.8,.2,1)";
-
-      panel.style.transform = "";
-
-    }
-
-    pointerId = null;
-
-  }
-
-  tab.addEventListener("pointerup", finishDrag);
-
-  tab.addEventListener("pointercancel", e => {
-
-    if (!dragging) return;
-
-    dragging = false;
-
-    pointerId = null;
-
-    ribbon.classList.remove("drag");
-
-    ribbon.style.setProperty("--pull", "0px");
-
-    panel.style.transition =
-      "transform .65s ease";
-
-    panel.style.transform = "";
-
-    tab.style.rotate = "";
-
-  });
-
-  // Prevent accidental text selection
-  tab.addEventListener("dragstart", e => {
-    e.preventDefault();
-  });
-
 });
 
 
+/* =====================================
+   DATE CALCULATION
+===================================== */
 
-/* =========================================
-   PROFESSIONAL CARD TRANSITION
-========================================= */
+function getBirthdayStart() {
+  const { year, month, day } = CONFIG.birthday;
 
-function openPanel(index) {
+  // Uses the visitor's local timezone.
+  return new Date(
+    year,
+    month - 1,
+    day,
+    0, 0, 0, 0
+  ).getTime();
+}
 
-  if (busy || index !== stage) return;
-
-  busy = true;
-
-  const currentPanel = panels[index];
-
-  const nextPanel = panels[index + 1];
-
-
-  // Restore CSS transition after dragging
-  currentPanel.style.transition = "";
-
-  currentPanel.style.transform = "";
+function getBirthdayEnd() {
+  return getBirthdayStart() + 24 * 60 * 60 * 1000;
+}
 
 
-  // Start the outgoing paper animation
-  requestAnimationFrame(() => {
+/* =====================================
+   INITIALISE THE INVITATION
+===================================== */
 
-    currentPanel.classList.add("open");
+function initialise() {
+  // Start with the cover only.
+  panels.forEach((panel, index) => {
+    panel.classList.remove("active", "open", "gone");
 
+    if (index === 0) {
+      panel.classList.add("active");
+    }
   });
 
+  currentStage = 0;
 
-  // Incoming card appears during the paper movement.
-  // This creates a layered transition instead of
-  // immediately switching to the next screen.
+  // Set calendar details.
+  const date = new Date(
+    CONFIG.birthday.year,
+    CONFIG.birthday.month - 1,
+    CONFIG.birthday.day
+  );
 
-  if (nextPanel) {
+  const monthElement =
+    document.getElementById("calendarMonth");
 
-    setTimeout(() => {
+  const dayElement =
+    document.getElementById("calendarDay");
 
-      activate(index + 1);
-
-    }, 450);
-
+  if (monthElement) {
+    monthElement.textContent =
+      date.toLocaleString("en-US", {
+        month: "long"
+      }).toUpperCase();
   }
 
+  if (dayElement) {
+    dayElement.textContent =
+      String(CONFIG.birthday.day).padStart(2, "0");
+  }
 
-  // Remove previous card after transition
-  setTimeout(() => {
+  // Display the letter recipient.
+  const recipient =
+    document.querySelector(".recipient");
 
-    currentPanel.classList.add("gone");
+  if (recipient) {
+    recipient.textContent = CONFIG.name.split(" ")[0];
+  }
 
-    busy = false;
-
-  }, 1650);
-
+  // Prepare the final message.
+  prepareMessage();
 }
 
 
-/* =========================================
-   ACTIVATE CARD
-========================================= */
+/* =====================================
+   RIBBON DRAGGING
+===================================== */
 
-function activate(number) {
+// Find each ribbon and connect its drag start.
+panels.forEach((panel, index) => {
+  const tab = panel.querySelector(".tab");
 
-  if (number >= panels.length) return;
+  const ribbon = panel.querySelector(".ribbon");
 
-  stage = number;
+  if (!tab || !ribbon) return;
 
-  store.set(KEY_STAGE, number);
+  tab.addEventListener("pointerdown", event => {
 
-  const panel = panels[number];
+    // Only the currently visible panel can be pulled.
+    if (index !== currentStage) return;
 
-  panel.classList.add("active");
+    if (isOpening || drag !== null) return;
 
-
-  const fx = $(".fx", panel);
-
-
-  if (number === 1) {
-
-    spawn(fx, "petal", 18);
-
-    spawn(fx, "spark", 12, "up");
-
-  }
-
-
-  if (number === 2) {
-
-    spawn(fx, "spark", 12, "up");
-
-    spawn(fx, "petal", 10);
-
-    showDate();
-
-    startTimer();
-
-  }
-
-
-  if (number === 3) {
-
-    spawn(fx, "heart", 14, "up");
-
-    spawn(fx, "spark", 14, "up");
-
-    spawn(fx, "petal", 12);
-
-    writeLetter();
-
-    setTimeout(confetti, 700);
-
-  }
-
-
-  const tab = $(".tab", panel);
-
-  if (tab) {
-
-    setTimeout(() => {
-
-      tab.focus({
-        preventScroll: true
-      });
-
-    }, 1500);
-
-  }
-
-}
-
-
-/* =========================================
-   FLOATING PARTICLES
-========================================= */
-
-function spawn(layer, cls, count, direction = "") {
-
-  if (!layer || reduce) return;
-
-  const glyph = {
-
-    spark: "✦",
-
-    heart: "♥"
-
-  }[cls] || "";
-
-
-  for (let i = 0; i < count; i++) {
-
-    const element = document.createElement("span");
-
-    element.className = `p ${cls} ${direction}`;
-
-    element.textContent = glyph;
-
-    element.style.left =
-      Math.random() * 100 + "%";
-
-    element.style.fontSize =
-      (10 + Math.random() * 14) + "px";
-
-    element.style.setProperty(
-      "--dx",
-      (Math.random() * 120 - 60) + "px"
-    );
-
-    element.style.animationDuration =
-      (7 + Math.random() * 8) + "s";
-
-    element.style.animationDelay =
-      (-Math.random() * 12) + "s";
-
-    layer.appendChild(element);
-
-  }
-
-}
-
-
-/* =========================================
-   BIRTHDAY DATE
-========================================= */
-
-function showDate() {
-
-  const birthday = new Date(BIRTHDAY_START);
-
-  // Format date in IST
-  const dateOptions = {
-
-    timeZone: "Asia/Kolkata",
-
-    weekday: "long",
-
-    year: "numeric"
-
-  };
-
-  const monthOptions = {
-
-    timeZone: "Asia/Kolkata",
-
-    month: "long"
-
-  };
-
-  $("#calMonth").textContent =
-    birthday.toLocaleString("en-IN", monthOptions)
-      .toUpperCase();
-
-  $("#calFoot").textContent =
-    birthday.toLocaleString("en-IN", dateOptions);
-
-  // Animate the calendar number
-  const dayElement = $("#calDay");
-
-  const start = performance.now();
-
-  function animateDay(now) {
-
-    const progress = Math.min(
-      (now - start) / 1500,
-      1
-    );
-
-    const ease =
-      1 - Math.pow(1 - progress, 3);
-
-    dayElement.textContent = String(
-      Math.max(1, Math.round(ease * 21))
-    ).padStart(2, "0");
-
-    if (progress < 1) {
-
-      requestAnimationFrame(animateDay);
-
+    // Ignore right-click and middle-click.
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
     }
 
+    event.preventDefault();
+
+    drag = {
+      panel: panel,
+      ribbon: ribbon,
+      tab: tab,
+
+      pointerId: event.pointerId,
+
+      startX: event.clientX,
+      startY: event.clientY,
+
+      distance: 0
+    };
+
+    ribbon.classList.add("dragging");
+  });
+});
+
+
+/* =====================================
+   TRACK THE DRAG
+===================================== */
+
+window.addEventListener("pointermove", event => {
+
+  if (!drag) return;
+
+  if (event.pointerId !== drag.pointerId) return;
+
+  const distance = Math.max(
+    0,
+    event.clientY - drag.startY
+  );
+
+  drag.distance = Math.min(
+    distance,
+    PULL_DISTANCE * 1.5
+  );
+
+  // Extend the ribbon as it is pulled.
+  drag.ribbon.style.setProperty(
+    "--pull",
+    `${drag.distance}px`
+  );
+
+  // Slight card movement gives a physical feel.
+  const progress = Math.min(
+    drag.distance / PULL_DISTANCE,
+    1
+  );
+
+  drag.panel.style.transition = "none";
+
+  drag.panel.style.transform =
+    `rotateX(${-progress * 10}deg) translateY(${-progress * 1.2}%)`;
+
+  // Small sideways movement.
+  const horizontalMovement =
+    event.clientX - drag.startX;
+
+  const sway = Math.max(
+    -10,
+    Math.min(10, horizontalMovement / 7)
+  );
+
+  drag.tab.style.rotate = `${sway}deg`;
+});
+
+
+/* =====================================
+   RELEASE THE RIBBON
+===================================== */
+
+window.addEventListener("pointerup", event => {
+
+  if (!drag) return;
+
+  if (event.pointerId !== drag.pointerId) return;
+
+  const finishedDrag = drag;
+
+  const actualDistance = Math.max(
+    finishedDrag.distance,
+    Math.max(0, event.clientY - finishedDrag.startY)
+  );
+
+  drag = null;
+
+  finishedDrag.ribbon.classList.remove("dragging");
+
+  finishedDrag.tab.style.rotate = "";
+
+  finishedDrag.panel.style.transition = "";
+
+  finishedDrag.panel.style.transform = "";
+
+  finishedDrag.ribbon.style.setProperty(
+    "--pull",
+    "0px"
+  );
+
+  // Open only after a sufficiently long downward pull.
+  if (actualDistance >= PULL_DISTANCE) {
+    openNextPanel(finishedDrag.panel);
+  }
+});
+
+
+/* =====================================
+   CANCEL DRAG
+===================================== */
+
+window.addEventListener("pointercancel", event => {
+
+  if (!drag) return;
+
+  if (event.pointerId !== drag.pointerId) return;
+
+  const cancelledDrag = drag;
+
+  drag = null;
+
+  cancelledDrag.ribbon.classList.remove("dragging");
+
+  cancelledDrag.ribbon.style.setProperty(
+    "--pull",
+    "0px"
+  );
+
+  cancelledDrag.tab.style.rotate = "";
+
+  cancelledDrag.panel.style.transition = "";
+  cancelledDrag.panel.style.transform = "";
+});
+
+
+/* =====================================
+   KEYBOARD SUPPORT
+===================================== */
+
+panels.forEach((panel, index) => {
+
+  const tab = panel.querySelector(".tab");
+
+  if (!tab) return;
+
+  tab.addEventListener("keydown", event => {
+
+    if (index !== currentStage) return;
+
+    if (isOpening) return;
+
+    if (
+      event.key === "Enter" ||
+      event.key === " "
+    ) {
+      event.preventDefault();
+
+      openNextPanel(panel);
+    }
+  });
+});
+
+
+/* =====================================
+   OPEN NEXT PANEL
+===================================== */
+
+function openNextPanel(panel) {
+
+  if (isOpening) return;
+
+  const index = panels.indexOf(panel);
+
+  if (index !== currentStage) return;
+
+  // No more stages after the letter.
+  if (index >= panels.length - 1) return;
+
+  isOpening = true;
+
+  // Animate the current panel away.
+  panel.classList.add("open");
+
+  // Activate the next panel underneath.
+  const nextPanel = panels[index + 1];
+
+  currentStage = index + 1;
+
+  nextPanel.classList.add("active");
+
+  // Start the date countdown when date panel appears.
+  if (currentStage === 2) {
+    startCountdown();
   }
 
-  requestAnimationFrame(animateDay);
+  // Start the letter animation when letter appears.
+  if (currentStage === 3) {
+    revealMessage();
+  }
 
+  // Remove the previous panel after its animation.
+  setTimeout(() => {
+
+    panel.classList.add("gone");
+
+    isOpening = false;
+
+    const nextTab = nextPanel.querySelector(".tab");
+
+    if (nextTab && currentStage < 3) {
+      nextTab.focus({ preventScroll: true });
+    }
+
+  }, reducedMotion ? 50 : OPEN_DURATION);
 }
 
 
-/* =========================================
-   REAL-TIME 24-HOUR COUNTDOWN
-   IST: 21 DECEMBER 2026, 12:00 AM
-========================================= */
+/* =====================================
+   COUNTDOWN
+===================================== */
 
-function startTimer() {
+function startCountdown() {
 
-  if (timerId) return;
+  if (countdownInterval !== null) return;
 
-  const hoursElement = $("#cdH");
+  const heading =
+    document.getElementById("countdownHeading");
 
-  const minutesElement = $("#cdM");
+  const hoursElement =
+    document.getElementById("hours");
 
-  const secondsElement = $("#cdS");
+  const minutesElement =
+    document.getElementById("minutes");
 
-  const label = $("#timerLabel");
+  const secondsElement =
+    document.getElementById("seconds");
 
-  const pad = number =>
-    String(number).padStart(2, "0");
+  if (
+    !heading ||
+    !hoursElement ||
+    !minutesElement ||
+    !secondsElement
+  ) {
+    console.error("Countdown elements are missing.");
+    return;
+  }
 
+  const birthdayStart = getBirthdayStart();
+  const birthdayEnd = getBirthdayEnd();
 
-  function tick() {
+  function updateCountdown() {
 
     const now = Date.now();
 
     let remaining;
 
+    if (now < birthdayStart) {
 
-    if (now < BIRTHDAY_START) {
-
-      // Before birthday:
-      // Show time remaining until midnight.
-
-      remaining = BIRTHDAY_START - now;
-
-      label.textContent =
+      heading.textContent =
         "Your special day begins in";
 
-    }
+      remaining = birthdayStart - now;
 
-    else if (now < BIRTHDAY_END) {
+    } else if (now < birthdayEnd) {
 
-      // Birthday has started:
-      // Count down the next 24 hours.
-
-      remaining = BIRTHDAY_END - now;
-
-      label.textContent =
+      heading.textContent =
         "Your birthday celebration ends in";
 
-    }
+      remaining = birthdayEnd - now;
 
-    else {
+    } else {
 
-      // The 24-hour celebration is over.
+      heading.textContent =
+        "It's your special day!";
 
       remaining = 0;
-
-      label.textContent =
-        "Your special day has arrived!";
-
     }
 
+    const totalSeconds = Math.floor(
+      remaining / 1000
+    );
 
     const hours = Math.floor(
-      remaining / 3600000
+      totalSeconds / 3600
     );
 
     const minutes = Math.floor(
-      (remaining / 60000) % 60
+      (totalSeconds % 3600) / 60
     );
 
-    const seconds = Math.floor(
-      (remaining / 1000) % 60
-    );
+    const seconds = totalSeconds % 60;
 
+    hoursElement.textContent =
+      String(hours).padStart(2, "0");
 
-    hoursElement.textContent = pad(hours);
+    minutesElement.textContent =
+      String(minutes).padStart(2, "0");
 
-    minutesElement.textContent = pad(minutes);
-
-    secondsElement.textContent = pad(seconds);
-
+    secondsElement.textContent =
+      String(seconds).padStart(2, "0");
   }
 
+  updateCountdown();
 
-  tick();
-
-  timerId = setInterval(tick, 250);
-
+  countdownInterval = setInterval(
+    updateCountdown,
+    250
+  );
 }
 
 
-/* =========================================
-   BIRTHDAY MESSAGE
-========================================= */
+/* =====================================
+   PREPARE THE LETTER
+===================================== */
 
-function writeLetter() {
+function prepareMessage() {
 
-  const box = $("#message");
+  const messageBox =
+    document.getElementById("message");
 
-  box.innerHTML = "";
+  if (!messageBox) return;
 
+  messageBox.innerHTML = "";
 
   CONFIG.message.forEach(paragraph => {
 
     const p = document.createElement("p");
 
-    paragraph.split(" ").forEach(word => {
+    const words = paragraph.split(/\s+/);
+
+    words.forEach(word => {
 
       const span = document.createElement("span");
 
       span.textContent = word + " ";
 
       p.appendChild(span);
-
     });
 
-    box.appendChild(p);
-
+    messageBox.appendChild(p);
   });
+}
 
 
-  const words = [
-    ...box.querySelectorAll("span")
-  ];
+/* =====================================
+   REVEAL LETTER WORD BY WORD
+===================================== */
 
+function revealMessage() {
+
+  const words = Array.from(
+    document.querySelectorAll("#message span")
+  );
 
   words.forEach((word, index) => {
 
+    const delay = reducedMotion
+      ? 0
+      : 500 + index * 85;
+
     setTimeout(() => {
-
-      word.classList.add("on");
-
-    }, reduce ? 0 : 1200 + index * 110);
-
+      word.classList.add("visible");
+    }, delay);
   });
-
 }
 
 
-/* =========================================
-   CONFETTI EFFECT
-========================================= */
+/* =====================================
+   START
+===================================== */
 
-function confetti() {
-
-  if (reduce) return;
-
-  const layer = $(".fx", panels[3]);
-
-  const colours = [
-
-    "#e58aa0",
-
-    "#f3c3cf",
-
-    "#c9a45c",
-
-    "#f1d08e",
-
-    "#fff"
-
-  ];
-
-
-  for (let i = 0; i < 70; i++) {
-
-    const piece = document.createElement("span");
-
-    const angle = Math.random() * Math.PI * 2;
-
-    const radius = 120 + Math.random() * 260;
-
-
-    piece.className = "conf";
-
-    piece.style.background =
-      colours[i % colours.length];
-
-
-    piece.style.setProperty(
-      "--x",
-      Math.cos(angle) * radius + "px"
-    );
-
-    piece.style.setProperty(
-      "--y",
-      Math.sin(angle) * radius - 120 + "px"
-    );
-
-
-    layer.appendChild(piece);
-
-    setTimeout(() => {
-
-      piece.remove();
-
-    }, 2800);
-
-  }
-
-}
-
-
-/* =========================================
-   RESTORE CARD PROGRESS
-========================================= */
-
-const savedStage = Number(
-  store.get(KEY_STAGE)
-) || 0;
-
-
-if (savedStage > 0 && savedStage < panels.length) {
-
-  for (let i = 0; i < savedStage; i++) {
-
-    panels[i].classList.add("gone");
-
-  }
-
-  activate(savedStage);
-
-} else {
-
-  stage = 0;
-
-  panels[0].classList.add("active");
-
-}
+initialise();
