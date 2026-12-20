@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>For Priyanka Nandi | A Special Day</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Caveat:wght@500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<main class="stage" id="stage">
+
+  <!-- ===================================
+       STAGE 3: BIRTHDAY LETTER
+  ==================================== -->
+
+  <section class="panel letter" data-i="3">
+    <div class="fx"></div>
+
+    <div class="paper-in">
+      <p class="eyebrow">A little message for you</p>
+
+      <h2 class="script">Happy Birthday!</h2>
+
+      <div class="handwritten" id="message"></div>
+
+      <p class="signature">With love ♡</p>
+    </div>
+  </section>
+
+
+  <!-- ===================================
+       STAGE 2: DATE AND COUNTDOWN
+  ==================================== -->
+
+  <section class="panel date" data-i="2">
+    <div class="fx"></div>
+
+    <div class="paper-in">
+
+      <p class="eyebrow">A day worth celebrating</p>
+
+      <h2 class="date-heading">Save the date</h2>
+
+      <div class="calendar">
+
+        <div class="cal-top" id="calMonth">DECEMBER</div>
+
+        <div class="cal-day" id="calDay">21</div>
+
+        <div class="cal-foot" id="calFoot">
+          Monday, 2026
+        </div>
+
+      </div>
+
+      <p class="timer-label" id="timerLabel">
+        Your special day begins in
+      </p>
+
+      <div class="countdown" id="countdown">
+
+        <div class="time-box">
+          <span id="cdH">24</span>
+          <small>HOURS</small>
+        </div>
+
+        <i>:</i>
+
+        <div class="time-box">
+          <span id="cdM">00</span>
+          <small>MINUTES</small>
+        </div>
+
+        <i>:</i>
+
+        <div class="time-box">
+          <span id="cdS">00</span>
+          <small>SECONDS</small>
+        </div>
+
+      </div>
+
+      <p class="timezone-note">Indian Standard Time · IST</p>
+
+    </div>
+
+    <div class="ribbon">
+      <button class="tab" aria-label="Pull ribbon to reveal birthday wishes"></button>
+    </div>
+
+  </section>
+
+
+  <!-- ===================================
+       STAGE 1: BIRTHDAY GIRL PHOTOGRAPH
+       REPLACE PHOTO IN assets FOLDER
+       IMAGE RATIO: 4:3 LANDSCAPE
+  ==================================== -->
+
+  <section class="panel photo" data-i="1">
+
+    <div class="fx"></div>
+
+    <div class="paper-in">
+
+      <p class="eyebrow">The person of the day</p>
+
+      <h2 class="serif photo-title">
+        A Beautiful Soul,
+        <br>
+        A Special Day
+      </h2>
+
+      <!--
+        =====================================
+        PHOTO REPLACEMENT AREA
+
+        Replace:
+        assets/birthday-girl.jpg
+
+        Keep the filename the same.
+        Recommended ratio: 4:3 landscape.
+        =====================================
+      -->
+
+      <figure class="frame">
+
+        <img
+          id="photo"
+          src="assets/birthday-girl.jpg"
+          alt="Priyanka Nandi"
+          onerror="this.onerror=null;this.src='assets/placeholder.svg'"
+        >
+
+      </figure>
+
+      <h3 class="photo-name">Priyanka Nandi</h3>
+
+      <p class="photo-caption">
+        Today, the spotlight belongs to you.
+      </p>
+
+    </div>
+
+    <div class="ribbon">
+      <button class="tab" aria-label="Pull ribbon to reveal birthday date"></button>
+    </div>
+
+  </section>
+
+
+  <!-- ===================================
+       STAGE 0: INVITATION COVER
+  ==================================== -->
+
+  <section class="panel cover" data-i="0">
+
+    <div class="cover-decoration">
+
+      <span class="flower flower-one">✿</span>
+      <span class="flower flower-two">✿</span>
+      <span class="flower flower-three">✿</span>
+      <span class="flower flower-four">✿</span>
+
+    </div>
+
+    <div class="cover-mid">
+
+      <p class="eyebrow">A special invitation</p>
+
+      <p class="script big">For You</p>
+
+      <div class="gold-line"></div>
+
+      <h1 class="cover-name">Priyanka Nandi</h1>
+
+      <p class="cover-subtitle">
+        A little surprise awaits...
+      </p>
+
+      <p class="hint">
+        Pull the ribbon gently ↓
+      </p>
+
+    </div>
+
+    <div class="ribbon">
+      <button class="tab" aria-label="Pull ribbon to open invitation"></button>
+    </div>
+
+    <p class="cover-footer">MADE WITH LOVE ♡</p>
+
+  </section>
+
+</main>
+
+<script src="script.js"></script>
+
+</body>
+</html>
